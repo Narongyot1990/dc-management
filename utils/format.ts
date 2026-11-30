@@ -119,7 +119,19 @@ export function formatTime(dateString?: string | Date | null): string {
 }
 
 /**
- * Format date as "dd/mm/yyyy hh:mm (relative)" e.g. "06/11/2026 14:30 (14h)" or "(2d)"
+ * Compact elapsed time using completed units: 45 mins, 2h, 14 mins, 1d, 15h.
+ * Less than one minute (or a future timestamp) retains the existing "now" label.
+ */
+function formatElapsedMinutes(totalMinutes: number): string {
+  if (totalMinutes < 1) return 'now';
+  if (totalMinutes < 60) return `${totalMinutes} mins`;
+  const totalHours = Math.floor(totalMinutes / 60);
+  if (totalHours < 24) return `${totalHours}h, ${totalMinutes % 60} mins`;
+  return `${Math.floor(totalHours / 24)}d, ${totalHours % 24}h`;
+}
+
+/**
+ * Format date as "dd/mm/yyyy hh:mm (relative)", e.g. "(2h, 14 mins)" or "(1d, 15h)".
  */
 export function formatDateTimeRelative(dateValue?: string | Date | null): string {
   if (!dateValue) return '-';
@@ -135,14 +147,7 @@ export function formatDateTimeRelative(dateValue?: string | Date | null): string
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMins / 60);
-  const diffDays = Math.floor(diffHours / 24);
-
-  let rel: string;
-  if (diffMins < 1) rel = 'now';
-  else if (diffHours < 1) rel = `${diffMins}m`;
-  else if (diffDays < 1) rel = `${diffHours}h`;
-  else rel = `${diffDays}d`;
+  const rel = formatElapsedMinutes(diffMins);
 
   return `${day}/${month}/${year} ${hours}:${minutes} (${rel})`;
 }
@@ -158,9 +163,9 @@ export function formatForInput(date?: Date | null): string {
 }
 
 /**
- * Get relative time (e.g., "2 hours ago" or compact: "2h")
+ * Get relative time (e.g., "2 hours ago" or compact: "2h, 14 mins")
  * @param dateString - Date string or Date object
- * @param compact - If true, returns short form ("2m", "5h") without "ago"
+ * @param compact - If true, returns elapsed minutes, hours/minutes, or days/hours without "ago"
  * @returns Relative time string
  */
 export function getRelativeTime(dateString?: string | Date | null, compact = false): string {
@@ -175,13 +180,7 @@ export function getRelativeTime(dateString?: string | Date | null, compact = fal
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (compact) {
-    if (diffMins < 1) return 'now';
-    if (diffMins < 60) return `${diffMins}m`;
-    if (diffHours < 24) return `${diffHours}h`;
-    if (diffDays < 7) return `${diffDays}d`;
-    return formatDateTimeTH(dateString);
-  }
+  if (compact) return formatElapsedMinutes(diffMins);
 
   if (diffMins < 1) return 'Just now';
   if (diffMins < 60) return `${diffMins}m ago`;
