@@ -34,7 +34,7 @@ import {
 // currently physically IN the yard (not the broader "needs action" set used
 // elsewhere on this page), grouped by type, oldest-in-yard first so the
 // longest-dwelling containers are the first thing anyone reads.
-function buildYardUpdateReport(checks: YardCheck[]): string {
+function buildYardUpdateReport(checks: YardCheck[], lastUpdated: Date | null): string {
   const now = new Date();
   const inNow = checks.filter((c) => c.yard_status === 'in');
 
@@ -74,7 +74,7 @@ function buildYardUpdateReport(checks: YardCheck[]): string {
   };
 
   const lines: string[] = [
-    `FLS YARD UPDATE | ${formatDate(now)} ${formatTime(now)}`,
+    `FLS YARD UPDATE | Last updated: ${lastUpdated ? `${formatDate(lastUpdated)} ${formatTime(lastUpdated)}` : "—"}`,
     `Yard: ${YARD_NAME}`,
     `TOTAL IN YARD: ${inNow.length}`,
     '',
@@ -336,7 +336,7 @@ function YardCheckSummaryContent() {
   };
 
   const handleCopyYardUpdate = async () => {
-    const text = buildYardUpdateReport(checks);
+    const text = buildYardUpdateReport(checks, lastUpdated);
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
