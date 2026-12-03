@@ -146,6 +146,7 @@ export interface YardCheck {
   ng_detail?: string;
   checked_at: string | Date;
   checked_by: string;
+  updatedAt?: string | Date;
   updated_at?: string | Date;
   remark?: string;
   history?: YardCheckHistory[];

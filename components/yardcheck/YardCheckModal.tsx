@@ -8,6 +8,7 @@ import { ContainerScanner } from '@/components/scanner/ContainerScanner';
 import { YARD_SIZES, YARD_CHECKLIST, YARD_NAME } from '@/utils/constants';
 import { getYardEmptyDisplayStatus } from '@/utils/styles';
 import { formatDateTimeRelative } from '@/utils/format';
+import { lastYardEventAt, yardDepartureAt } from '@/utils/yardCheckTimes';
 import {
   ScanLine,
   Package,
@@ -20,16 +21,6 @@ import {
   ClipboardCheck,
   Clock,
 } from 'lucide-react';
-
-// Latest history entry timestamp for a given action, e.g. when a record was
-// actually marked OUT or last inspected - `checked_at` is only the original
-// check-in time and `updated_at` isn't a real persisted field, so both
-// "Inspected at" and "Departed at" would otherwise show the same moment.
-function lastHistoryAt(record: YardCheck, action: 'inspect' | 'out'): string | Date {
-  const matches = (record.history || []).filter((h) => h.action === action);
-  if (matches.length === 0) return record.checked_at;
-  return matches.reduce((latest, h) => (new Date(h.at).getTime() > new Date(latest).getTime() ? h.at : latest), matches[0].at);
-}
 
 // Shrinks a photo client-side before it's uploaded to Vercel Blob, so a raw
 // phone-camera photo (several MB) doesn't get uploaded as-is.
@@ -477,9 +468,9 @@ export function YardCheckModal({ isOpen, mode, onClose, onSaved, initialInspect,
                 </p>
                 {viewOnly && (
                   <p className="text-[11px] text-gray-400 mt-0.5 ml-7">
-                    {t('yc_inspected_at')}: {formatDateTimeRelative(lastHistoryAt(inspecting, 'inspect'))}
+                    {t('yc_inspected_at')}: {formatDateTimeRelative(lastYardEventAt(inspecting, 'inspect') ?? inspecting.checked_at)}
                     {inspecting.yard_status === 'out' && (
-                      <> · {t('yc_departed_at')}: {formatDateTimeRelative(lastHistoryAt(inspecting, 'out'))}</>
+                      <> · {t('yc_departed_at')}: {formatDateTimeRelative(yardDepartureAt(inspecting))}</>
                     )}
                   </p>
                 )}

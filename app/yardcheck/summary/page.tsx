@@ -9,6 +9,7 @@ import { useSearchParams } from 'next/navigation';
 import type { YardCheck, YardCheckType } from '@/types';
 import { formatDateTimeRelative, formatDate, formatTime, formatDateTime } from '@/utils/format';
 import { getYardEmptyDisplayStatus, getYardCardTypeBadgeClass, getYardCardSizeBadgeClass, YARD_CARD_CONTAINER_NO_CLASS } from '@/utils/styles';
+import { lastYardSaveAt, yardDepartureAt } from '@/utils/yardCheckTimes';
 import { YARD_NAME } from '@/utils/constants';
 import { useYardChecks } from '@/hooks';
 import { useYardCheckEvents } from '@/hooks/usePusher';
@@ -223,18 +224,7 @@ function YardCheckSummaryContent() {
   };
 
   const { checks, loading, refetch, markOut, deleteCheck, actionLoading } = useYardChecks({});
-  const lastUpdated = useMemo(() => {
-    let latest: Date | null = null;
-    for (const record of checks) {
-      for (const value of [record.checked_at, record.updated_at, ...(record.history ?? []).map(event => event.at)]) {
-        if (!value) continue;
-        const at = new Date(value);
-        if (Number.isFinite(at.getTime()) && (!latest || at > latest)) latest = at;
-      }
-    }
-    return latest;
-  }, [checks]);
-
+  const lastUpdated = useMemo(() => lastYardSaveAt(checks), [checks]);
 
   // Real-time: any create/update/mark-out/delete from any client refetches
   // this list, so a page left open stays in sync without a manual refresh.
@@ -304,13 +294,11 @@ function YardCheckSummaryContent() {
   const outList = useMemo(() => {
     const now = Date.now();
     const rangeMs = outRange === '24h' ? 24 * 60 * 60 * 1000 : outRange === '7d' ? 7 * 24 * 60 * 60 * 1000 : null;
-    return checks.filter((c) => {
-      if (c.yard_status !== 'out') return false;
-      if (!matchesFilters(c)) return false;
-      if (rangeMs === null) return true;
-      const outAt = c.updated_at ? new Date(c.updated_at) : new Date(c.checked_at);
-      return now - outAt.getTime() <= rangeMs;
-    });
+    return checks
+      .filter(record => record.yard_status === 'out' && matchesFilters(record))
+      .map(record => ({ record, departedAt: yardDepartureAt(record) }))
+      .filter(({ departedAt }) => rangeMs === null || (departedAt && now - departedAt.getTime() <= rangeMs))
+      .sort((a, b) => (b.departedAt?.getTime() ?? 0) - (a.departedAt?.getTime() ?? 0));
   }, [checks, matchesFilters, outRange]);
 
   const stats = useMemo(() => {
@@ -579,7 +567,7 @@ function YardCheckSummaryContent() {
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
-            {outList.map((c) => {
+            {outList.map(({ record: c, departedAt }) => {
               const canView = c.type === 'empty';
               const Row = canView ? 'button' : 'div';
               return (
@@ -597,7 +585,7 @@ function YardCheckSummaryContent() {
                   </span>
                   <span className={`min-w-24 flex-1 break-all font-mono font-medium ${YARD_CARD_CONTAINER_NO_CLASS}`}>{c.container_no || ''}</span>
                   <span className="text-gray-400 shrink-0">{c.size || '—'}</span>
-                  <span className="text-gray-400 shrink-0 text-right">{formatDateTimeRelative(c.updated_at || c.checked_at)}</span>
+                  <span className="text-gray-400 shrink-0 text-right">{formatDateTimeRelative(departedAt)}</span>
                 </Row>
               );
             })}
