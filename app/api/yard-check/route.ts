@@ -1,3 +1,4 @@
+import { YARD_NAME } from '@/utils/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import YardCheck from '@/lib/models/YardCheck';
@@ -101,7 +102,7 @@ export async function POST(request: NextRequest) {
       size: body.type === 'chassis' ? null : body.size,
       chassis_plate: body.chassis_plate.toUpperCase(),
       seal_no: body.type === 'laden' ? (body.seal_no || undefined) : undefined,
-      yard: body.yard || 'YZZ',
+      yard: body.yard || YARD_NAME,
       yard_status: 'in',
       inspection_status: isEmpty ? 'pending' : null,
       checklist: isEmpty ? [1, 2, 3, 4, 5].map((item) => ({ item, result: null })) : undefined,

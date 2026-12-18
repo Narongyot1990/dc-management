@@ -1,3 +1,4 @@
+import { YARD_NAME } from '@/utils/constants';
 import { Schema, model, models } from 'mongoose';
 
 export interface IYardCheck {
@@ -42,7 +43,7 @@ const YardCheckSchema = new Schema<IYardCheck>({
   },
   chassis_plate: { type: String, required: true, index: true, trim: true, uppercase: true },
   seal_no: { type: String },
-  yard: { type: String, required: true, default: 'YZZ' },
+  yard: { type: String, required: true, default: YARD_NAME },
   yard_status: {
     type: String,
     enum: ['in', 'out'],
