@@ -1,3 +1,4 @@
+import { YARD_NAME } from '@/utils/constants';
 import type { ClientSession } from 'mongoose';
 import { findYardAssetConflict, normalizeYardAssetId } from '@/utils/yardAssetIdentity';
 import { NextRequest, NextResponse } from 'next/server';
@@ -113,7 +114,7 @@ export async function POST(request: NextRequest) {
           size: asset.type === 'chassis' ? null : asset.size,
           chassis_plate: asset.chassis_plate,
           seal_no: asset.type === 'laden' ? (asset.seal_no || undefined) : undefined,
-          yard: 'YZZ',
+          yard: YARD_NAME,
           yard_status: 'in',
           inspection_status: isEmpty ? 'pending' : null,
           checklist: isEmpty ? [1, 2, 3, 4, 5].map((item) => ({ item, result: null })) : undefined,

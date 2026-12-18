@@ -127,7 +127,7 @@ export const STORAGE_KEYS = {
 /**
  * Yard Check: yard name, container sizes, types
  */
-export const YARD_NAME = 'YZZ';
+export const YARD_NAME = 'YNN';
 
 export const YARD_SIZES = ['20GP', '40GP', '40HC'] as const;
 
