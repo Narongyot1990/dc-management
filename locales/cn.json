@@ -402,5 +402,8 @@
   "scanner_link_copied": "已复制",
   "yc_photo_source": "添加 / 替换照片",
   "yc_take_photo": "拍照",
-  "yc_choose_from_device": "从设备选择"
+  "yc_choose_from_device": "从设备选择",
+  "scanner_aim_chassis": "请清晰拍摄挂车车牌，无需集装箱。",
+  "scanner_error_plate_not_found": "未找到清晰的挂车车牌，请重拍或手动输入。",
+  "scanner_scan_chassis": "扫描挂车车牌"
 }

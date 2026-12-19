@@ -47,6 +47,9 @@ Response format (JSON only):
 
 Return ONLY the JSON, no other text.`;
 
+const CHASSIS_SCAN_PROMPT = `Read only the Thai trailer/chassis registration plate in this image, NOT the truck/tractor plate. Return just the digits and dash, e.g. "74-7267" or "700-7969". Ignore the province, dates and the red-and-white vehicle-type sign. If not clearly legible, return null. Do not guess. No container number is required.
+Return JSON only: {"containerNumber": null, "size": null, "chassisPlate": "74-7267" or null}.`;
+
 const VALID_SIZES = new Set(['20GP', '40GP', '40HC']);
 const CONTAINER_PATTERN = /^[A-Z]{3}[UJZ]\d{7}$/;
 const CHASSIS_PLATE_PATTERN = /^\d{1,4}-\d{3,5}$/;
@@ -54,7 +57,8 @@ const CHASSIS_PLATE_PATTERN = /^\d{1,4}-\d{3,5}$/;
 export async function POST(request: NextRequest) {
   try {
     const { image, mode } = await request.json();
-    const isYardMode = mode === 'yard';
+    const isChassisMode = mode === 'chassis';
+    const isYardMode = mode === 'yard' || isChassisMode;
 
     if (!image) {
       return NextResponse.json(
@@ -73,7 +77,7 @@ export async function POST(request: NextRequest) {
     // Get the Gemini 2.5 Flash model
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
-    const prompt = isYardMode ? YARD_SCAN_PROMPT : CONTAINER_ONLY_PROMPT;
+    const prompt = isChassisMode ? CHASSIS_SCAN_PROMPT : isYardMode ? YARD_SCAN_PROMPT : CONTAINER_ONLY_PROMPT;
 
     // Remove data URL prefix if present
     const base64Image = image.replace(/^data:image\/\w+;base64,/, '');
@@ -140,11 +144,11 @@ export async function POST(request: NextRequest) {
 
         console.log('✅ Yard scan result:', { containerNumber, size, chassisPlate });
         return NextResponse.json({
-          containerNumber,
-          size,
+          containerNumber: isChassisMode ? null : containerNumber,
+          size: isChassisMode ? null : size,
           chassisPlate,
-          error: containerNumber ? undefined : 'No valid container number found',
-          rawResponse: containerNumber ? undefined : text,
+          error: (isChassisMode ? chassisPlate : containerNumber) ? undefined : isChassisMode ? 'No valid chassis plate found' : 'No valid container number found',
+          rawResponse: (isChassisMode ? chassisPlate : containerNumber) ? undefined : text,
         });
       }
     } catch (parseError) {
