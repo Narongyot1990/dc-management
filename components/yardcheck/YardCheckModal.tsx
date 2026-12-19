@@ -892,6 +892,7 @@ export function YardCheckModal({ isOpen, mode, onClose, onSaved, initialInspect,
                   {type && (
                     <div>
                       <label className="text-xs font-medium text-gray-600 mb-1.5 block">{t('yc_chassis_plate')}</label>
+                      <div className="flex gap-2">
                       <input
                         type="text"
                         value={formData.chassis_plate}
@@ -899,6 +900,12 @@ export function YardCheckModal({ isOpen, mode, onClose, onSaved, initialInspect,
                         placeholder="70-1234"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#006cb3] focus:border-transparent"
                       />
+                        {type === 'chassis' && (
+                          <button type="button" onClick={() => setShowScanner(true)} aria-label={t('scanner_scan_chassis')} title={t('scanner_scan_chassis')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#006cb3] text-white">
+                            <ScanLine className="h-5 w-5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -961,7 +968,7 @@ export function YardCheckModal({ isOpen, mode, onClose, onSaved, initialInspect,
 
       {showScanner && (
         <ContainerScanner
-          mode="yard"
+          mode={mode === 'create' && type === 'chassis' ? 'chassis' : 'yard'}
           onScan={handleScanComplete}
           onClose={() => setShowScanner(false)}
         />

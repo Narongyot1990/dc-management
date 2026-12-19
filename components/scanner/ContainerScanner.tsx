@@ -17,7 +17,7 @@ const frontCameraLabel = /front|selfie|user|前置|フロント|กล้อง�
 
 interface ContainerScannerProps {
   /** Yard mode also reads size and chassis plate from the same image. */
-  mode?: 'container' | 'yard';
+  mode?: 'container' | 'yard' | 'chassis';
   onScan: (result: ContainerScanResult) => void;
   onClose: () => void;
 }
@@ -247,12 +247,12 @@ export function ContainerScanner({ mode = 'container', onScan, onClose }: Contai
       if (!response.ok) throw new Error('OCR request failed');
       const data = await response.json();
       if (!activeRef.current) return;
-      if (!data.containerNumber) {
-        setError(tRef.current('scanner_error_not_found'));
+      if (mode === 'chassis' ? !data.chassisPlate : !data.containerNumber) {
+        setError(tRef.current(mode === 'chassis' ? 'scanner_error_plate_not_found' : 'scanner_error_not_found'));
         return;
       }
       stopCamera();
-      onScan({ containerNumber: data.containerNumber, size: data.size ?? null, chassisPlate: data.chassisPlate ?? null });
+      onScan({ containerNumber: data.containerNumber ?? '', size: data.size ?? null, chassisPlate: data.chassisPlate ?? null });
     } catch {
       if (activeRef.current) setError(tRef.current('scanner_error_processing'));
     } finally {
@@ -349,7 +349,7 @@ export function ContainerScanner({ mode = 'container', onScan, onClose }: Contai
                 }}
               />
             )}
-            <p className="absolute bottom-3 left-3 right-3 text-center text-sm rounded-xl bg-black/65 p-3">{t(mode === 'yard' ? 'scanner_aim_yard' : 'scanner_aim')}</p>
+            <p className="absolute bottom-3 left-3 right-3 text-center text-sm rounded-xl bg-black/65 p-3">{t(mode === 'chassis' ? 'scanner_aim_chassis' : mode === 'yard' ? 'scanner_aim_yard' : 'scanner_aim')}</p>
           </div>}
           {cameraState === 'starting' && !isProcessing && <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center"><Loader2 className="h-9 w-9 animate-spin text-amber-400" /><p>{t('scanner_starting')}</p><p className="text-xs text-slate-400">{t('scanner_permission_hint')}</p></div>}
           {cameraState === 'error' && !isProcessing && <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center"><Camera className="h-12 w-12 text-slate-500" /><p className="text-sm max-w-xs text-slate-200">{t('scanner_error_camera')}</p><button type="button" onClick={() => { setCameraState('starting'); setError(null); setLens('normal'); setCameraAttempt((v) => v + 1); }} className="flex items-center gap-2 min-h-11 px-5 rounded-xl bg-white/10 hover:bg-white/20"><RefreshCw className="h-4 w-4" />{t('scanner_retry')}</button></div>}

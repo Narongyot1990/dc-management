@@ -402,5 +402,8 @@
   "scanner_link_copied": "Copied",
   "yc_photo_source": "Add / replace photo",
   "yc_take_photo": "Take photo",
-  "yc_choose_from_device": "Choose from device"
+  "yc_choose_from_device": "Choose from device",
+  "scanner_aim_chassis": "Keep the trailer/chassis plate clear. No container is required.",
+  "scanner_error_plate_not_found": "No readable chassis plate found. Retake the photo or enter it manually.",
+  "scanner_scan_chassis": "Scan chassis plate"
 }

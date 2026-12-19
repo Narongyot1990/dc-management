@@ -479,6 +479,7 @@ export default function InventoryCheckPage() {
                 </div>
               )}
 
+              <div className="flex gap-2">
               <input
                 type="text"
                 value={addForm.chassis_plate}
@@ -486,6 +487,12 @@ export default function InventoryCheckPage() {
                 placeholder={t('yc_chassis_plate')}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#006cb3]"
               />
+                {addForm.type === 'chassis' && (
+                  <button type="button" onClick={() => setShowScanner(true)} aria-label={t('scanner_scan_chassis')} title={t('scanner_scan_chassis')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#006cb3] text-white">
+                    <ScanLine className="h-5 w-5" />
+                  </button>
+                )}
+              </div>
 
               {addForm.type === 'laden' && (
                 <input
@@ -541,7 +548,7 @@ export default function InventoryCheckPage() {
 
       {showScanner && (
         <ContainerScanner
-          mode="yard"
+          mode={addForm.type === 'chassis' ? 'chassis' : 'yard'}
           onScan={handleScanComplete}
           onClose={() => setShowScanner(false)}
         />
