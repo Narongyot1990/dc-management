@@ -5,19 +5,59 @@ import YardCheck from '@/lib/models/YardCheck';
 import { triggerYardCheckEvent } from '@/lib/pusher';
 import { requireAuth } from '@/lib/auth';
 
-// Helper: Generate next check ID (YC001, YC002, ...)
+// Allocate from the highest numeric suffix, not the lexicographically highest ID.
 async function generateCheckId(): Promise<string> {
-  const lastCheck = await YardCheck.findOne({}, { id: 1 })
-    .sort({ id: -1 })
-    .lean();
+  const [latest]: { maxNum: number | null }[] = await YardCheck.aggregate([
+    { $match: { id: /^YC[0-9]+$/ } },
+    {
+      $group: {
+        _id: null,
+        maxNum: {
+          $max: {
+            $convert: {
+              input: { $substrCP: ['$id', 2, { $subtract: [{ $strLenCP: '$id' }, 2] }] },
+              to: 'double',
+              onError: null,
+              onNull: null,
+            },
+          },
+        },
+      },
+    },
+  ]);
 
-  if (!lastCheck || !lastCheck.id) {
-    return 'YC001';
+  const nextNum = (latest?.maxNum ?? 0) + 1;
+  if (!Number.isSafeInteger(nextNum) || nextNum < 1) {
+    throw new Error('Yard check ID exceeds the safe integer range.');
   }
-
-  const lastNum = parseInt(lastCheck.id.replace('YC', ''), 10);
-  const nextNum = isNaN(lastNum) ? 1 : lastNum + 1;
   return `YC${String(nextNum).padStart(3, '0')}`;
+}
+
+function isDuplicateCheckId(error: unknown): boolean {
+  if (!(error instanceof Error) || !('code' in error) || error.code !== 11000) {
+    return false;
+  }
+  const pattern = 'keyPattern' in error ? error.keyPattern : null;
+  return (pattern !== null && typeof pattern === 'object' && 'id' in pattern) ||
+    /\bindex:\s+id_1\b/.test(error.message);
+}
+
+// The existing unique id index arbitrates simultaneous inserts across instances.
+// Retry only ID collisions; chassis/container conflicts still surface as HTTP 409.
+async function createYardCheck(record: Record<string, unknown>) {
+  const maxAttempts = 32;
+  for (let attempt = 0; ; attempt++) {
+    const id = await generateCheckId();
+    try {
+      return await YardCheck.create({ ...record, id });
+    } catch (error) {
+      if (!isDuplicateCheckId(error) || attempt + 1 >= maxAttempts) {
+        throw error;
+      }
+      // Jitter avoids repeatedly colliding with another request after a retry.
+      await new Promise<void>((resolve) => setTimeout(resolve, 5 + Math.floor(Math.random() * 25)));
+    }
+  }
 }
 
 // GET /api/yard-check
@@ -91,12 +131,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const checkId = await generateCheckId();
     const now = new Date();
     const isEmpty = body.type === 'empty';
 
-    const check = await YardCheck.create({
-      id: checkId,
+    const check = await createYardCheck({
       type: body.type,
       container_no: body.type === 'chassis' ? null : body.container_no.toUpperCase(),
       size: body.type === 'chassis' ? null : body.size,
